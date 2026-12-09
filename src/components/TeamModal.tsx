@@ -15,7 +15,7 @@ import { PokemonDetails } from './PokemonCard'
 /** One team member: HP, moves, held item, order, and bag items to use on it. */
 export function TeamModal({ uid, onClose }: { uid: string; onClose: () => void }) {
   const run = useRunStore(s => s.run)!
-  const { useBagItem, giveHeldItem, takeHeldItem, moveMember, swapMove } = useRunStore()
+  const { useBagItem, giveHeldItem, takeHeldItem, moveMember, swapMove, sendToBox } = useRunStore()
   const showEvolution = useUiStore(s => s.showEvolution)
   const [selected, setSelected] = useState(uid)
   const [message, setMessage] = useState<string | null>(null)
@@ -83,6 +83,13 @@ export function TeamModal({ uid, onClose }: { uid: string; onClose: () => void }
             <button disabled={index === 0} onClick={() => moveMember(m.uid, -1)} className="flex-1 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-35 py-1.5 text-xs font-bold">◀ Move up</button>
             <button disabled={index === run.roster.length - 1} onClick={() => moveMember(m.uid, 1)} className="flex-1 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-35 py-1.5 text-xs font-bold">Move down ▶</button>
           </div>
+          <button
+            disabled={run.roster.length <= 1}
+            onClick={() => { const r = sendToBox(m.uid); setMessage(r.message); if (r.ok) setSelected(run.roster.find(x => x.uid !== m.uid)?.uid ?? '') }}
+            className="rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-35 py-1.5 text-xs font-bold"
+          >
+            Send to box ▸
+          </button>
           <p className="text-[11px] text-white/50">The first conscious Pokémon leads. Fainted Pokémon sit out until revived.</p>
         </div>
 

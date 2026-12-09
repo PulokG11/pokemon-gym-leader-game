@@ -105,12 +105,13 @@ describe('Regional Quest', () => {
     expect(run().roster).toHaveLength(5)
   })
 
-  it('boxed Pokémon earn no XP', () => {
+  it('boxed Pokémon earn XP like the team, up to the same level cap', () => {
     startWithCharmander()
     const boxed = createMon('pidgey', 11)
     useRunStore.setState({ run: { ...run(), box: [boxed] } })
     store().winBattle()
-    expect(run().box![0].xp).toBe(boxed.xp)
+    expect(run().box![0].xp).toBeGreaterThan(boxed.xp)
+    expect(run().box![0].level).toBe(run().roster[0].level)
   })
 
   it('3 retries: losses heal the team and repeat the battle, the 4th ends the quest', () => {

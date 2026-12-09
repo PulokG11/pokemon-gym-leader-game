@@ -92,6 +92,18 @@ export function buildDailyChallenger(index: number, rng: Rng, size = 3): RosterM
 
 export const GYM_QUEST_LENGTH = 15
 
+/** Opponents never out-level the player's lowest-level team member (all modes). */
+export function capToTeam(opponents: RosterMember[], team: RosterMember[]): RosterMember[] {
+  if (!team.length) return opponents
+  const cap = Math.min(...team.map(m => m.level))
+  return opponents.map(m => {
+    // Recomputed from the original level, so swapping a low-level Pokémon out raises the cap again.
+    const base = m.baseLevel ?? m.level
+    const level = Math.min(base, cap)
+    return { ...m, baseLevel: base, level, xp: xpForLevel(level) }
+  })
+}
+
 /** Endless Gym Quest: classes climb like the quest, then every 10th challenger is an Elite Four Member and
  * every 25th a Champion. */
 export function endlessChallengerTitle(index: number): string {

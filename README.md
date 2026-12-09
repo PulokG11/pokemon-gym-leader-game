@@ -4,7 +4,7 @@ A browser roguelike with two sides of the Pokémon League: **defend your own Gym
 
 **Play it: https://pulokg11.github.io/pokemon-gym-leader-game/**
 
-Works on desktop and mobile, and can be installed as an app (PWA) for offline play. Current release: **v0.18.1** ([changelog](CHANGELOG.md)).
+Works on desktop and mobile, and can be installed as an app (PWA) for offline play. Current release: **v0.19.0** ([changelog](CHANGELOG.md)).
 
 ---
 
@@ -22,7 +22,7 @@ Works on desktop and mobile, and can be installed as an app (PWA) for offline pl
 
 - **Draft.** Choose 3 of 6 starters of your Gym's type (4 in Doubles). Each card shows level, type, base stat total, ability and evolution; **Details** opens the full stats, moveset and type matchups.
 - **Gym hub.** See the next challenger, **Scout** their team (each Pokémon tagged **⚠ THREAT** or **✓ WEAK TO YOU**), and manage your team, bag and log.
-- **Economy.** Wins pay Gym Funds and offer 1 of 3 rewards: recruits (team up to 6), training, Rare Candies, Evolution Stones, potions, revives, held items, League Favour rerolls and the **Move Tutor**. After each reward, visit the **Training Camp** (free levels) or the **Visiting Merchant**.
+- **Economy.** Wins pay Gym Funds and offer 1 of 3 rewards: recruits (offered more often; with a full team they join the box), training, Rare Candies, Evolution Stones, potions, revives, held items, League Favour rerolls and the **Move Tutor**. After each reward, visit the **Training Camp** (free levels) or the **Visiting Merchant**.
 - **Gym upgrades** (Gym Quest only): Pokémon Center, Training Room, Item Workshop, Recruitment Office, Gym Reputation, Home Crowd, Analysis Desk, Scouting Room (Scout shows exact moves, ability and held item) and Infirmary, plus a type **Arena** (weather or terrain at the start of battle) and a type **Forge**.
 - **HP carries over** between battles: conscious Pokémon recover 10% after a win; fainted ones need a Revive.
 - **Endless mode.** After a loss the team is fully healed and the next challenger steps in (no reward for that battle). Challengers keep climbing: every 5th is a Rival Gym Leader, every 10th an Elite Four member, every 25th a Champion; past challenger 15 levels rise more slowly but teams grow to 4, 5 and then 6 Pokémon.
@@ -46,12 +46,16 @@ Works on desktop and mobile, and can be installed as an app (PWA) for offline pl
 - **Draft.** Pick a starter, then 2 unevolved Pokémon of that region, so your team matches the first Leader's 3.
 - **Rising difficulty.** Gyms grow from 3 to 6 Pokémon; the first four Leaders use normal level-up moves, the next four their best moves. The Elite Four (in Galar, the Champion Cup: Marnie, Hop, Bede, Allister) bring 6 trained Pokémon with held items; Champions are fully trained and bring a legendary or pseudo-legendary. Levels follow one curve: Lv 14 at the first Gym to Lv 65 for the Champion.
 - **After every win** the whole team and box are healed, team members earn XP up to the next opponent's top level, you **catch 2 of 5** unevolved Pokémon of the region (two of the five are guaranteed to hit your next two opponents' types super-effectively, and are tagged so), and pick **1 of 3 rewards**: Move Tutor, held item, Rare Candy, Evolution Stone, or the region's power (a Mega Stone or Z-Crystal one of your Pokémon can use). Alola's trials also award their Z-Crystal.
-- **Team and box.** Six Pokémon travel with you; extra catches wait in the box and can be swapped in before any battle. Boxed Pokémon earn no XP.
+- **Team and box.** Six Pokémon travel with you; extra catches wait in the box and can be swapped in before any battle. Boxed Pokémon earn XP like the team.
 - **Mega Evolution and Z-Moves.** A fully evolved holder of its Mega Stone shows a **Mega Evolve** button; a Z-Crystal holder shows a **Z-Move** button that turns a matching attack into its Z-Move, once per battle. Trainers use both.
 - **3 retries.** A loss heals your team and repeats the battle; a fourth loss ends the quest. Beat the Champion to enter the Hall of Fame.
 - Regions include Pokémon that aren't in Scarlet/Violet (e.g. Onix, Kabuto, Mr. Mime); their moves come from the newest game that has them.
 
 ### Every mode
+
+- **Opponents never out-level you.** Every challenger, Gym Leader, Elite Four member and Champion is capped at the level of your lowest-level team member (Daily, Gym Quest and Regional Quest).
+- **Box.** Beyond six, Pokémon wait in the box (Box tab), earn the same XP as the team, and can be swapped in before any battle; open a team member to send it to the box.
+- **Stat changes and STAB in battle.** Stat stages show as tags on the HP boxes (e.g. Def −1, Atk +2), and moves that match the user's type are marked STAB (the engine deals ×1.5 damage).
 
 - **Battles** run on the real Pokémon Showdown engine: Speed decides who moves first, priority moves (e.g. Quick Attack +1) go before that, and turns play out move by move with animated sprites, a battle log, effectiveness badges on moves and 1×/2×/3× speed.
 - **Your team grows.** Every win gives XP and Gen 9 level-up moves. With 4 moves known, new ones are offered instead of forced: tap a move in the Team screen to swap. At the evolution level an **Evolve** button appears (battle report, Team screen, hub) and an evolution cutscene plays; evolving is your choice.
@@ -140,11 +144,11 @@ Every push to `main` runs the type-check and tests, then builds and deploys to G
 
 ## Versioning and rollback
 
-Each release is a git tag (latest `v0.18.1`) with an entry in [CHANGELOG.md](CHANGELOG.md), including its rollback command. To roll back, e.g. to v0.18.0:
+Each release is a git tag (latest `v0.19.0`) with an entry in [CHANGELOG.md](CHANGELOG.md), including its rollback command. To roll back, e.g. to v0.18.1:
 
 ```bash
-git checkout v0.18.0 -- .
-git commit -m "rollback: to v0.18.0"
+git checkout v0.18.1 -- .
+git commit -m "rollback: to v0.18.1"
 git push origin main
 ```
 

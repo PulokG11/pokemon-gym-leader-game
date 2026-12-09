@@ -14,6 +14,16 @@ git push origin main
 
 ---
 
+## v0.19.0 — Level cap, box everywhere, stat tags, STAB (2026-12-09)
+
+- **Opponents never out-level you:** every challenger, Gym Leader, Elite Four member and Champion is capped at your lowest team level (Daily, Gym Quest, Regional Quest). Recomputed from each opponent's original level whenever the team changes and at battle start
+- **Box in every mode:** Gym Quest and Daily get a Box tab (shared panel); recruits come up more often and, with a full team, go to the box instead of replacing someone; Send to box on the Team screen. Boxed Pokémon now earn XP like the team in all modes
+- **Stat-change tags** on both HP boxes (Atk +1, Def −1, Acc, Eva…), cleared on switch-out and by Haze
+- **STAB** marked on move buttons (×1.5 in the tooltip); a test confirms the engine applies it
+- How to play and README updated
+
+Rollback: `git checkout v0.18.1 -- .`
+
 ## v0.18.1 — Team screen Details (2026-11-22)
 
 - The Team screen has an **ⓘ Details** button: base stats with total, Strong against and Weak to for the selected Pokémon (Gym Quest, Daily and Regional Quest)

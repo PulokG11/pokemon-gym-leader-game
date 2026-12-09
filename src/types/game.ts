@@ -23,6 +23,7 @@ export interface RosterMember {
   item?: string | null
   taught?: string[] // moves taught by the Move Tutor; can be swapped back in later
   evs?: number[]    // HP/Atk/Def/SpA/SpD/Spe effort values (Elite Four and Champion teams)
+  baseLevel?: number // opponents: level before the cap to the player's lowest team level
 }
 
 export interface Bag { potion: number; revive: number; candy: number; stone: number }
@@ -117,6 +118,8 @@ export interface BattleMonState {
   maxHp: number
   fainted: boolean
   status: string
+  /** Stat stages while active, -6..+6 (atk, def, spa, spd, spe, accuracy, evasion); cleared on switching out. */
+  boosts?: Record<string, number>
 }
 
 export interface BattleEvent {

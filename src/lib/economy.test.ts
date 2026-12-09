@@ -18,10 +18,11 @@ describe('reward offers', () => {
     }
   })
 
-  it('stops offering Recruits once the team has six', () => {
-    for (let i = 0; i < 100; i++) {
-      expect(rewardOffer('water', MAX_TEAM, seededRng(`f${i}`)).some(r => r.kind === 'recruit')).toBe(false)
-    }
+  it('still offers Recruits now and then with a full team (they go to the box)', () => {
+    const offers = Array.from({ length: 100 }, (_, i) => rewardOffer('water', MAX_TEAM, seededRng(`f${i}`)))
+    const withRecruit = offers.filter(o => o.some(r => r.kind === 'recruit')).length
+    expect(withRecruit).toBeGreaterThan(10)
+    expect(withRecruit).toBeLessThan(100)
   })
 
   it('is identical for the same seed (Daily fairness)', () => {

@@ -84,6 +84,15 @@ function updateMon(side: 'p1' | 'p2', name: string, patch: Partial<BattleMonStat
   actives.forEach((m, p) => { if (m.name === name) actives[p] = { ...m, ...patch } })
 }
 
+const activeBoosts = (ident: string) => activesOf(sideOf(ident)).find(m => m.name === nameOf(ident))?.boosts ?? {}
+const boostOf = (ident: string, stat: string) => activeBoosts(ident)[stat] ?? 0
+function setBoost(ident: string, stat: string, value: number) {
+  const v = Math.max(-6, Math.min(6, value))
+  const next = { ...activeBoosts(ident), [stat]: v }
+  if (!v) delete next[stat]
+  updateMon(sideOf(ident), nameOf(ident), { boosts: next })
+}
+
 const STATUS_TEXT: Record<string, string> = {
   brn: 'was burned', par: 'is paralyzed', psn: 'was poisoned', tox: 'was badly poisoned',
   slp: 'fell asleep', frz: 'was frozen solid',
@@ -114,10 +123,10 @@ function processLine(line: string) {
       const [hp, maxHp] = parseHp(c)
       const known = teamOf(side).find(m => m.name === name)
       const mon: BattleMonState = {
-        ...EMPTY_MON, ...known, name, species: speciesOf(b), level: levelOf(b), hp, maxHp, fainted: false,
+        ...EMPTY_MON, ...known, name, species: speciesOf(b), level: levelOf(b), hp, maxHp, fainted: false, boosts: {},
       }
       activesOf(side)[posOf(a)] = mon
-      updateMon(side, name, { hp, maxHp, fainted: false })
+      updateMon(side, name, { hp, maxHp, fainted: false, boosts: {} })
       addLog(side === 'p1' ? `Go! ${name}!` : `${extras.foeName ?? 'The challenger'} sent out ${name}!`)
       emit(ev('switch'))
       break
@@ -197,9 +206,24 @@ function processLine(line: string) {
 
     case '-boost':
     case '-unboost': {
-      const n = Number(c) || 1
+      const n = c === '' ? 1 : Number(c) || 0
       const dir = cmd === '-boost' ? 'rose' : 'fell'
+      setBoost(a, b, (boostOf(a, b)) + (cmd === '-boost' ? n : -n))
       addLog(`${label(a)}'s ${STAT_NAMES[b] ?? b} ${n > 1 ? `sharply ${dir}` : dir}!`)
+      emit(ev('info'))
+      break
+    }
+
+    case '-setboost': setBoost(a, b, Number(c) || 0); emit(ev('info')); break
+    case '-clearboost': updateMon(sideOf(a), nameOf(a), { boosts: {} }); emit(ev('info')); break
+    case '-clearallboost':
+      for (const side of ['p1', 'p2'] as const) activesOf(side).forEach(m => m.name && updateMon(side, m.name, { boosts: {} }))
+      addLog('All stat changes were eliminated!')
+      emit(ev('info'))
+      break
+    case '-clearnegativeboost': {
+      const cur = activeBoosts(a)
+      updateMon(sideOf(a), nameOf(a), { boosts: Object.fromEntries(Object.entries(cur).filter(([, v]) => v > 0)) })
       emit(ev('info'))
       break
     }

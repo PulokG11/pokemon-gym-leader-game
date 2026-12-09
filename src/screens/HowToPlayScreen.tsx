@@ -27,7 +27,7 @@ export function HowToPlayScreen() {
         </Section>
         <Section title="Regional Quest">
           <p>This time you are the challenger. Choose one of 9 regions, pick one of its starters and 2 unevolved Pokémon from that region, then beat its 8 Gym Leaders (Alola’s trial captains and kahunas), its Elite Four (Galar’s Champion Cup) and its Champion. Each opponent is tougher than the last, and every Champion brings a legendary or pseudo-legendary.</p>
-          <p>After every win your whole team is healed and you catch 2 of 5 new Pokémon; two of the five are strong against your next two opponents. Six can be on the team; the rest wait in the box, and you can swap them in before any battle. Boxed Pokémon don’t earn XP.</p>
+          <p>After every win your whole team is healed and you catch 2 of 5 new Pokémon; two of the five are strong against your next two opponents. Six can be on the team; the rest wait in the box, and you can swap them in before any battle. Boxed Pokémon earn XP like the team.</p>
           <p>Rewards are Move Tutors, held items, Rare Candies and Evolution Stones, plus Mega Stones in Kanto, Hoenn and Kalos and Z-Crystals in Alola. Use the Mega Evolve or Z-Move button in battle. You have 3 retries: lose a fourth time and the quest ends.</p>
         </Section>
         <Section title="Dream Team Builder">
@@ -43,11 +43,14 @@ export function HowToPlayScreen() {
         <Section title="Battles">
           <p>Pick a move each turn. The faster Pokémon (higher Speed) acts first, unless a move has priority: Quick Attack (+1) goes before normal moves even from a slower Pokémon.</p>
           <p>Tap a teammate in your party row to switch. When a Pokémon faints, choose who goes in next.</p>
+          <p>Stat changes show as tags next to HP (Atk +1, Def −1…), for both sides. Moves marked STAB share a type with the user and deal ×1.5 damage.</p>
+          <p>Opponents are never a higher level than the lowest-level Pokémon on your team.</p>
           <p>In Doubles, two Pokémon are out on each side. Choose a move for each of yours in turn; single-target moves then ask which foe to aim at, while spread moves like Surf hit both.</p>
         </Section>
         <Section title="Growing your team">
           <p>After every win, each team member gains XP and learns new moves. Once it knows four, new moves are offered instead: open the Pokémon in Team and tap a move to swap one in.</p>
           <p>When a Pokémon reaches its evolution level, an Evolve button appears in the battle report, the Team screen and the Gym hub. Evolving is up to you.</p>
+          <p>In every mode, extra Pokémon wait in the box (Box tab) once your team has six. They earn XP like the team; swap them in before any battle, or open a team member to send it to the box.</p>
           <p>Before each battle, Scout team shows which challengers are a threat to your type and which are weak to it. In Gym Quest, build the Scouting Room to also see their exact moves, ability and held item.</p>
         </Section>
         <Section title="Settings">

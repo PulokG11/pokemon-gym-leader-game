@@ -35,31 +35,22 @@ export function PickMember({ roster, onPick, extra }: { roster: RosterMember[]; 
   )
 }
 
-function RecruitPicker({ onDone }: { onDone: (recruit: RosterMember, replaceUid?: string) => void }) {
+function RecruitPicker({ onDone }: { onDone: (recruit: RosterMember) => void }) {
   const run = useRunStore(s => s.run)!
-  const options = useMemo(() => recruitOptions(run.gymType, run.roster, runRng(run, 'recruit'), (run.upgrades ?? []).includes('office') ? 4 : 3), [run.id, run.challengerIndex])
-  const [chosen, setChosen] = useState<RosterMember | null>(null)
+  const options = useMemo(() => recruitOptions(run.gymType, [...run.roster, ...(run.box ?? [])], runRng(run, 'recruit'), (run.upgrades ?? []).includes('office') ? 4 : 3), [run.id, run.challengerIndex])
   const full = run.roster.length >= MAX_TEAM
 
-  if (chosen && full) {
-    return (
-      <>
-        <p className="text-sm text-white/70 mb-3">Your team is full. Who leaves so {species(chosen.species).name} can join?</p>
-        <PickMember roster={run.roster} onPick={uid => onDone(chosen, uid)} />
-      </>
-    )
-  }
   if (!options.length) return <p className="text-white/70">No new Pokémon of your type are available.</p>
   return (
     <>
-      <p className="text-sm text-white/70 mb-3">They join at Lv {options[0].level} with full HP.</p>
+      <p className="text-sm text-white/70 mb-3">They join at Lv {options[0].level} with full HP{full ? ' and go to your box: swap them in from the Box tab before any battle' : ''}.</p>
       <div className="grid sm:grid-cols-3 gap-3">
         {options.map(o => {
           const s = species(o.species)
           return (
             <button
               key={o.uid}
-              onClick={() => (full ? setChosen(o) : onDone(o))}
+              onClick={() => onDone(o)}
               className="rounded-xl bg-white/5 hover:bg-white/10 border-2 border-white/10 hover:border-gold-400 p-3 text-left flex flex-col gap-2"
             >
               <img src={artworkUrl(o.species)} alt="" className="h-24 mx-auto object-contain" />
@@ -204,7 +195,7 @@ export function RewardScreen() {
               <span className="font-black text-lg">{r.title}</span>
               <span className="text-sm text-white/75">
                 {r.desc}
-                {r.kind === 'recruit' && ` Team ${run.roster.length}/${MAX_TEAM}.`}
+                {r.kind === 'recruit' && (run.roster.length < MAX_TEAM ? ` Team ${run.roster.length}/${MAX_TEAM}.` : ' Your team is full: it goes to the box.')}
               </span>
             </button>
           ))}
@@ -220,7 +211,7 @@ export function RewardScreen() {
           {pending.kind === 'move_tutor' ? (
             <TutorPicker onDone={(targetUid, move, forget) => finish({ targetUid, move, forget })} />
           ) : pending.kind === 'recruit' ? (
-            <RecruitPicker onDone={(recruit, replaceUid) => finish({ recruit, replaceUid })} />
+            <RecruitPicker onDone={recruit => finish({ recruit })} />
           ) : pending.kind === 'training' ? (
             <PickMember roster={run.roster} onPick={uid => finish({ targetUid: uid })} />
           ) : (

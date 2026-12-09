@@ -12,6 +12,7 @@ import { readyEvolutions } from '../lib/progression'
 import { TypeBadge } from '../components/TypeBadge'
 import { TeamModal } from '../components/TeamModal'
 import { Modal } from '../components/Modal'
+import { BoxPanel } from '../components/BoxPanel'
 import type { RunState } from '../types/game'
 import { ArenaBackdrop } from '../components/ArenaBackdrop'
 
@@ -170,9 +171,9 @@ function UpgradesTab() {
   )
 }
 
-type Tab = 'team' | 'upgrades' | 'bag' | 'log'
-const TAB_LABEL: Record<Tab, string> = { team: 'Team', upgrades: 'Upgrades', bag: 'Bag', log: 'Log' }
-const TAB_ICON: Record<Tab, string> = { team: 'Poke Ball', upgrades: 'Up-Grade', bag: 'Explorer Kit', log: 'Town Map' }
+type Tab = 'team' | 'box' | 'upgrades' | 'bag' | 'log'
+const TAB_LABEL: Record<Tab, string> = { team: 'Team', box: 'Box', upgrades: 'Upgrades', bag: 'Bag', log: 'Log' }
+const TAB_ICON: Record<Tab, string> = { team: 'Poke Ball', box: 'Great Ball', upgrades: 'Up-Grade', bag: 'Explorer Kit', log: 'Town Map' }
 
 export function GymScreen() {
   const run = useRunStore(s => s.run)!
@@ -182,6 +183,7 @@ export function GymScreen() {
   const [teamUid, setTeamUid] = useState<string | null>(null)
   const [scout, setScout] = useState(false)
   const [retire, setRetire] = useState(false)
+  const [boxMessage, setBoxMessage] = useState<string | null>(null)
   const retireRun = useRunStore(s => s.retireRun)
 
   const trainer = challengerTrainer(run)
@@ -282,10 +284,10 @@ export function GymScreen() {
           {/* Team / Bag / Log */}
           <section className={`${panel} p-3`}>
             <div role="tablist" className="flex gap-1.5 mb-3">
-              {(['team', 'upgrades', 'bag', 'log'] as Tab[]).map(t => (
+              {(['team', 'box', 'upgrades', 'bag', 'log'] as Tab[]).map(t => (
                 <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
                   className={`flex-1 rounded-lg border-2 py-1.5 text-sm font-bold capitalize ${tab === t ? 'border-gold-400 bg-gold-400/10 text-gold-300' : 'border-white/10 hover:bg-white/5'}`}>
-                  <span className="flex items-center justify-center gap-1"><ItemIcon src={itemSprite({ held: TAB_ICON[t] })} className="w-5 h-5" />{TAB_LABEL[t]}</span>
+                  <span className="flex items-center justify-center gap-1"><ItemIcon src={itemSprite({ held: TAB_ICON[t] })} className="w-5 h-5 hidden sm:block" />{TAB_LABEL[t]}{t === 'box' && (run.box ?? []).length > 0 && <span className="text-[10px] text-white/60">{(run.box ?? []).length}</span>}</span>
                 </button>
               ))}
             </div>
@@ -308,6 +310,13 @@ export function GymScreen() {
                     </button>
                   )
                 })}
+              </div>
+            )}
+
+            {tab === 'box' && (
+              <div className="flex flex-col gap-2">
+                {boxMessage && <p role="status" className="rounded-lg bg-gold-400/15 border border-gold-400/40 px-3 py-1.5 text-sm">{boxMessage}</p>}
+                <BoxPanel onMessage={setBoxMessage} />
               </div>
             )}
 

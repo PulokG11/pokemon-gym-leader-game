@@ -27,6 +27,9 @@ const STATUS_STYLE: Record<string, string> = {
 
 const typesOf = dexTypesOf
 
+const BOOST_ORDER = ['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion']
+const BOOST_LABEL: Record<string, string> = { atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe', accuracy: 'Acc', evasion: 'Eva' }
+
 const fmtMult = (x: number) => (x === 0 ? '×0' : x === 0.5 ? '×½' : x === 0.25 ? '×¼' : `×${x}`)
 
 function InfoCard({ mon, mine, active, compact }: { mon: BattleMonState; mine: boolean; active?: boolean; compact?: boolean }) {
@@ -48,9 +51,17 @@ function InfoCard({ mon, mine, active, compact }: { mon: BattleMonState; mine: b
         </div>
       </div>
       <div className="flex items-center justify-between mt-0.5 text-[11px] font-bold">
-        <span>
+        <span className="flex flex-wrap items-center gap-1 min-w-0">
           {mon.status && <span className={`uppercase rounded px-1 text-white ${STATUS_STYLE[mon.status] ?? 'bg-ink-800'}`}>{mon.status}</span>}
-          {mon.speed > 0 && <span className="ml-1 text-ink-900/60">Spe {mon.speed}</span>}
+          {BOOST_ORDER.filter(k => mon.boosts?.[k]).map(k => {
+            const v = mon.boosts![k]
+            return (
+              <span key={k} title={`${BOOST_LABEL[k]} ${v > 0 ? '+' : ''}${v} (stage)`} className={`rounded px-1 text-white ${v > 0 ? 'bg-emerald-600' : 'bg-red-600'}`}>
+                {BOOST_LABEL[k]} {v > 0 ? '+' : '−'}{Math.abs(v)}
+              </span>
+            )
+          })}
+          {mon.speed > 0 && !Object.keys(mon.boosts ?? {}).length && <span className="text-ink-900/60">Spe {mon.speed}</span>}
         </span>
         <span className="tabular-nums text-ink-900/70">{mine ? `${mon.hp}/${mon.maxHp}` : `${Math.round(pct * 100)}%`}</span>
       </div>
@@ -422,12 +433,14 @@ export function BattleScreen() {
                 // Effectiveness against each foe still standing; nothing shown when it's neutral everywhere.
                 const mults = d && d.category !== 'Status' ? liveFoes.map(f => effectiveness(d.type, typesOf(f.mon.species))) : []
                 const showMults = mults.some(x => x !== 1) ? (doubles ? mults : mults.slice(0, 1)) : []
+                // Same-type attack bonus: the engine deals ×1.5 when the user shares the move's type.
+                const stab = !!d && d.category !== 'Status' && !!chooser && typesOf(chooser.species).includes(d.type)
                 return (
                   <button
                     key={m.slot}
                     disabled={m.disabled || m.pp === 0 || (zOn && !slot.zMoves[i])}
                     onClick={() => pickMove(m)}
-                    title={d ? `${d.category} · Pow ${d.power || '—'} · Acc ${d.accuracy === true ? '—' : d.accuracy} · ${d.desc}` : undefined}
+                    title={d ? `${d.category} · Pow ${d.power || '—'}${stab ? ' (STAB ×1.5)' : ''} · Acc ${d.accuracy === true ? '—' : d.accuracy} · ${d.desc}` : undefined}
                     className={`relative overflow-hidden rounded-lg border-2 border-black ${TYPE_COLORS[type]?.bg ?? 'bg-stone-500'} ${typeTextClass(type)} px-3 py-2 text-left disabled:opacity-40 hover:brightness-110 shadow-[0_3px_0_rgba(0,0,0,0.4)]`}
                   >
                     <span className="absolute inset-y-0 right-0 w-1/2 bg-white/10 skew-x-[-20deg] translate-x-6" aria-hidden="true" />
@@ -436,6 +449,7 @@ export function BattleScreen() {
                         <span className="opacity-60 text-[11px] mr-1">{i + 1}</span>{zOn && slot.zMoves[i] ? slot.zMoves[i] : m.name}
                       </span>
                       <span className="flex gap-0.5">
+                        {stab && <span title="Same-type attack bonus: ×1.5 damage" className="text-[10px] font-black text-ink-900 bg-gold-300 rounded px-1">STAB</span>}
                         {showMults.map((x, k) => (
                           <span key={k} className={`text-[11px] font-black text-white rounded px-1 ${x >= 2 ? 'bg-emerald-700' : 'bg-ink-900/80'}`}>{fmtMult(x)}</span>
                         ))}

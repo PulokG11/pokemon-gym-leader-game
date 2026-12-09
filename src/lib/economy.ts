@@ -82,7 +82,7 @@ export type Rarity = 'common' | 'rare' | 'epic'
 export interface Reward { id: string; kind: RewardKind; rarity: Rarity; title: string; desc: string; icon: string; item?: string }
 
 const CATALOG: Record<RewardKind, { rarity: Rarity; weight: number; title: string; desc: string; icon: string }> = {
-  recruit:       { rarity: 'rare',   weight: 3, title: 'Recruit Pokémon',   icon: '🎒', desc: 'Choose 1 of 3 Pokémon of your Gym’s type to join the team.' },
+  recruit:       { rarity: 'rare',   weight: 5, title: 'Recruit Pokémon',   icon: '🎒', desc: 'Choose 1 of 3 Pokémon of your Gym’s type to join the team.' },
   training:      { rarity: 'common', weight: 4, title: 'Pokémon Training',  icon: '🏋️', desc: 'One Pokémon gains 3 levels.' },
   team_training: { rarity: 'rare',   weight: 2, title: 'Team Training',     icon: '📣', desc: 'Every Pokémon on the team gains 1 level.' },
   revive_pack:   { rarity: 'rare',   weight: 3, title: 'Revive Pack',       icon: '💛', desc: 'Gain 2 Revives (revive a fainted Pokémon at 50% HP).' },
@@ -112,12 +112,12 @@ function makeReward(kind: RewardKind, gymType: GymType, rng: Rng, n: number): Re
   return { id: `${kind}-${n}`, kind, rarity: c.rarity, title: c.title, icon: c.icon, desc: c.desc }
 }
 
-/** Three distinct rewards. A Recruit is always offered while the team has room, so it can grow to six. */
+/** Three distinct rewards. A Recruit is always offered while the team has room; with a full team it can still turn up, and joins the box. */
 export function rewardOffer(
   gymType: GymType, rosterSize: number, rng: Rng, boost: { training?: boolean; workshop?: boolean } = {},
 ): Reward[] {
   const kinds: RewardKind[] = rosterSize < MAX_TEAM ? ['recruit'] : []
-  const pool = (Object.keys(CATALOG) as RewardKind[]).filter(k => k !== 'mega_stone' && k !== 'z_crystal' && (k !== 'recruit' || rosterSize < MAX_TEAM))
+  const pool = (Object.keys(CATALOG) as RewardKind[]).filter(k => k !== 'mega_stone' && k !== 'z_crystal')
   const weight = (k: RewardKind) =>
     CATALOG[k].weight * ((boost.training && (k === 'training' || k === 'team_training')) || (boost.workshop && k === 'held_item') ? 3 : 1)
   while (kinds.length < 3) {

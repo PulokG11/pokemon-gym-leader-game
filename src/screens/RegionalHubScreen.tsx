@@ -12,6 +12,7 @@ import { ArenaBackdrop } from '../components/ArenaBackdrop'
 import { ItemIcon, itemSprite } from '../components/ItemIcon'
 import { Modal } from '../components/Modal'
 import { TeamModal } from '../components/TeamModal'
+import { BoxPanel, MonTile } from '../components/BoxPanel'
 import { TypeBadge } from '../components/TypeBadge'
 import type { RosterMember, RunState } from '../types/game'
 
@@ -91,29 +92,14 @@ function ScoutModal({ run, trainer, onClose, onBattle }: { run: RunState; traine
   )
 }
 
-function MonTile({ m, onOpen, badge }: { m: RosterMember; onOpen: () => void; badge?: React.ReactNode }) {
-  return (
-    <button onClick={onOpen} className="relative w-full h-20 rounded-lg bg-black/25 hover:bg-white/5 border-2 border-black flex items-center gap-2 px-2 text-left">
-      {badge}
-      <img src={artworkUrl(m.species)} alt="" className="w-14 h-14 object-contain" />
-      <span className="flex-1 min-w-0">
-        <span className="block font-bold truncate">{species(m.species).name}</span>
-        <span className="block text-[11px] text-white/60 truncate">Lv {m.level}{m.item && ` · ${m.item}`}</span>
-        <span className="flex gap-1 mt-0.5">{species(m.species).types.map(t => <TypeBadge key={t} type={t} small />)}</span>
-      </span>
-    </button>
-  )
-}
-
 type Tab = 'team' | 'box' | 'bag' | 'log'
 
 export function RegionalHubScreen() {
   const run = useRunStore(s => s.run)!
-  const { startBattle, swapFromBox, sendToBox } = useRunStore()
+  const { startBattle, sendToBox } = useRunStore()
   const go = useUiStore(s => s.go)
   const [tab, setTab] = useState<Tab>('team')
   const [teamUid, setTeamUid] = useState<string | null>(null)
-  const [boxUid, setBoxUid] = useState<string | null>(null)
   const [scout, setScout] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -122,20 +108,12 @@ export function RegionalHubScreen() {
   const t = regionalTrainer(run)
   const lead = run.roster[0]
   const box = run.box ?? []
-  const boxMon = box.find(m => m.uid === boxUid)
   const bag = run.bag ?? { potion: 0, revive: 0, candy: 0, stone: 0 }
   const badges = region.trainers.slice(0, run.challengerIndex).filter(x => x.badge).length
   const noun = region.badgeNoun ?? 'badge'
   const retries = run.retries ?? 0
   const evolvable = run.roster.filter(m => readyEvolutions(m).length > 0)
   const counts: Record<Tab, number | null> = { team: run.roster.length, box: box.length, bag: null, log: null }
-
-  function swapIn(teamOut?: string) {
-    if (!boxMon) return
-    const res = swapFromBox(boxMon.uid, teamOut)
-    setMessage(res.message)
-    if (res.ok) setBoxUid(null)
-  }
 
   return (
     <div className="home-bg min-h-screen text-white font-sans px-3 sm:px-6 py-4">
@@ -217,16 +195,7 @@ export function RegionalHubScreen() {
               </div>
             )}
 
-            {tab === 'box' && (
-              <div className="flex flex-col gap-2">
-                {box.length ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {box.map(m => <MonTile key={m.uid} m={m} onOpen={() => setBoxUid(m.uid)} />)}
-                  </div>
-                ) : <p className="text-sm text-white/55 p-2">Empty. Once your team has 6 Pokémon, new catches go here.</p>}
-                <p className="text-[11px] text-white/50">Boxed Pokémon don’t earn XP. Tap one to swap it onto the team before a battle.</p>
-              </div>
-            )}
+            {tab === 'box' && <BoxPanel onMessage={setMessage} />}
 
             {tab === 'bag' && (
               <div className="flex flex-col gap-2">
@@ -255,33 +224,6 @@ export function RegionalHubScreen() {
         </div>
       </div>
 
-      {boxMon && (
-        <Modal title={`Swap in ${species(boxMon.species).name}`} onClose={() => setBoxUid(null)}>
-          <div className="flex items-center gap-3 mb-3">
-            <img src={artworkUrl(boxMon.species)} alt="" className="w-16 h-16 object-contain" />
-            <div className="text-sm">
-              <p><b>{species(boxMon.species).name}</b> Lv {boxMon.level}</p>
-              <p className="text-white/60">{boxMon.moves.length} moves{boxMon.item ? ` · holds ${boxMon.item}` : ''}</p>
-            </div>
-          </div>
-          {run.roster.length < MAX_TEAM ? (
-            <button onClick={() => swapIn()} className="w-full rounded-lg bg-gold-400 text-ink-900 font-black py-2.5 border-2 border-black hover:bg-gold-300">Add to team</button>
-          ) : (
-            <>
-              <p className="text-sm text-white/70 mb-2">Your team is full. Who goes to the box?</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {run.roster.map(m => (
-                  <button key={m.uid} onClick={() => swapIn(m.uid)} className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-2 flex flex-col items-center">
-                    <img src={artworkUrl(m.species)} alt="" className="h-14 object-contain" />
-                    <span className="text-sm font-bold">{species(m.species).name}</span>
-                    <span className="text-xs text-white/60">Lv {m.level}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </Modal>
-      )}
       {teamUid && <TeamModal uid={teamUid} onClose={() => setTeamUid(null)} />}
       {scout && <ScoutModal run={run} trainer={trainer} onClose={() => setScout(false)} onBattle={() => { setScout(false); startBattle() }} />}
     </div>

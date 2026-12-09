@@ -16,7 +16,7 @@ import { useRecordsStore } from './recordsStore'
 import { REGIONS, Z_CRYSTALS, levelCapFor, regionOf, trainerTitleName, type RegionId } from '../lib/regions'
 import { buildTrainerTeam, regionalPicks, usableMegaStones, usableZCrystals } from '../lib/regional'
 import { regionalRewardOffer } from '../lib/economy'
-import { createMon, xpForLevel } from '../lib/progression'
+import { capToTeam, createMon, xpForLevel } from '../lib/progression'
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string }
 
@@ -105,9 +105,10 @@ export function runRng(run: RunState, salt: string): Rng {
 
 function nextChallenger(run: RunState, roster: RosterMember[], index: number): RosterMember[] {
   const size = challengerSize(run.format ?? 'singles', index, !!run.endless)
-  return run.mode === 'daily' && run.dailyDate
+  const team = run.mode === 'daily' && run.dailyDate
     ? buildDailyChallenger(index, dailyRng(run.dailyDate, `challenger:${index}`), size)
     : buildChallenger(roster, index, Math.random, size)
+  return capToTeam(team, roster)
 }
 
 function recordResult(run: RunState, wins: number, finished: boolean, cleared: boolean) {
@@ -155,7 +156,8 @@ function regionalWin(run: RunState): RunState {
   const xp = xpReward(run.challenger) * REGIONAL_XP_MULT
   const lastProgress = run.roster.map(m => gainXp(m, Math.max(0, Math.min(xp, xpForLevel(cap) - m.xp))))
   const roster = fullHeal(lastProgress.map(r => r.after))
-  const box = fullHeal(run.box)
+  // Boxed Pokémon earn the same XP as the team.
+  const box = fullHeal((run.box ?? []).map(m => gainXp(m, Math.max(0, Math.min(xp, xpForLevel(cap) - m.xp))).after))
   // Alola trials award their Z-Crystal: it goes in the bag as a held item.
   const trialCrystal = region.zCrystals && beaten.badge && Object.values(Z_CRYSTALS).includes(beaten.badge) ? beaten.badge : null
   const heldItems = trialCrystal ? [...(run.heldItems ?? []), trialCrystal] : run.heldItems
@@ -177,7 +179,7 @@ function regionalWin(run: RunState): RunState {
   return withLog({
     ...done,
     gymType: next.type,
-    challenger: buildTrainerTeam(region, wins, run.starter),
+    challenger: capToTeam(buildTrainerTeam(region, wins, run.starter), roster),
     picks: regionalPicks(
       region.id, regionalJoinLevel(region.id, wins), owned, Math.random, REGIONAL_PICKS,
       region.trainers.slice(wins, wins + 2).map(t => t.type),
@@ -189,6 +191,9 @@ function regionalWin(run: RunState): RunState {
     phase: 'reward_pending',
   }, lines)
 }
+
+/** Re-applies the level cap after the team changes. */
+const recap = (run: RunState): RunState => ({ ...run, challenger: capToTeam(run.challenger, run.roster) })
 
 const nameOf = (m: RosterMember) => species(m.species).name
 const moveName = (id: string) => moveData(id)?.name ?? id
@@ -297,7 +302,7 @@ export const useRunStore = create<RunStore>()(
             if (new Set(picks.map(p => p.uid)).size !== need) return `Choose ${need} Pokémon to travel with ${nameOf(starter)}.`
             const roster = [starter, ...picks].map(m => ({ ...m, hp: 1, item: null }))
             return {
-              run: { ...run, roster, starter: starter.species, candidates: [], challenger: buildTrainerTeam(region, 0, starter.species), phase: 'gym' },
+              run: { ...run, roster, starter: starter.species, candidates: [], challenger: capToTeam(buildTrainerTeam(region, 0, starter.species), roster), phase: 'gym' },
               message: `${roster.map(nameOf).join(', ')} set out across ${region.name}!`,
             }
           }),
@@ -331,12 +336,12 @@ export const useRunStore = create<RunStore>()(
             const b = box.find(x => x.uid === boxUid)
             if (!b) return 'Choose a Pokémon from the box.'
             if (!teamUid && run.roster.length < MAX_TEAM) {
-              return { run: { ...run, roster: [...run.roster, b], box: box.filter(x => x !== b) }, message: `${nameOf(b)} joined the team.` }
+              return { run: recap({ ...run, roster: [...run.roster, b], box: box.filter(x => x !== b) }), message: `${nameOf(b)} joined the team.` }
             }
             const t = run.roster.find(x => x.uid === teamUid)
             if (!t) return 'Your team is full: choose who goes to the box.'
             return {
-              run: { ...run, roster: run.roster.map(x => (x === t ? b : x)), box: box.map(x => (x === b ? t : x)) },
+              run: recap({ ...run, roster: run.roster.map(x => (x === t ? b : x)), box: box.map(x => (x === b ? t : x)) }),
               message: `${nameOf(b)} swapped in for ${nameOf(t)}.`,
             }
           }),
@@ -346,7 +351,7 @@ export const useRunStore = create<RunStore>()(
             const t = run.roster.find(x => x.uid === teamUid)
             if (!t) return 'Choose a team member.'
             if (run.roster.length <= 1) return 'Keep at least one Pokémon on the team.'
-            return { run: { ...run, roster: run.roster.filter(x => x !== t), box: [...(run.box ?? []), t] }, message: `${nameOf(t)} went to the box.` }
+            return { run: recap({ ...run, roster: run.roster.filter(x => x !== t), box: [...(run.box ?? []), t] }), message: `${nameOf(t)} went to the box.` }
           }),
 
         winBattle: (finalHp = {}) => {
@@ -364,6 +369,8 @@ export const useRunStore = create<RunStore>()(
           const xp = xpReward(run.challenger)
           const lastProgress = healed.map(m => gainXp(m, xp))
           const roster = lastProgress.map((r, i) => ({ ...r.after, hp: healed[i].hp, item: healed[i].item }))
+          // Boxed Pokémon earn the same XP as the team.
+          const box = (run.box ?? []).map(m => ({ ...gainXp(m, xp).after, hp: m.hp, item: m.item }))
           const wins = run.challengerIndex + 1
           const won = wins - (run.losses ?? 0)
           const funds = Math.round(fundsForWin(run.challengerIndex) * (has('reputation') ? 1.25 : 1))
@@ -376,7 +383,7 @@ export const useRunStore = create<RunStore>()(
           if (everySecond && has('analysis')) { rerolls += 1; lines.push('Analysis Desk: +1 reward reroll.') }
           if (everySecond && has('infirmary')) { bag.potion += 1; lines.push('Infirmary: a Hyper Potion was added to your bag.') }
           const next: RunState = {
-            ...run, roster, lastProgress, challengerIndex: wins, battleKey: null, bag, rerolls,
+            ...run, roster, box, lastProgress, challengerIndex: wins, battleKey: null, bag, rerolls,
             funds: (run.funds ?? 0) + funds, lastFunds: funds,
           }
           if (cleared) {
@@ -463,13 +470,8 @@ export const useRunStore = create<RunStore>()(
                 if (run.roster.length < MAX_TEAM) {
                   return { run: { ...run, roster: [...run.roster, joined] }, message: `${nameOf(rec)} joined your Gym!` }
                 }
-                const out = run.roster.find(m => m.uid === opts.replaceUid)
-                if (!out) return 'Your team is full: choose who leaves.'
-                const heldItems = out.item ? [...(run.heldItems ?? []), out.item] : run.heldItems
-                return {
-                  run: { ...run, heldItems, roster: run.roster.map(m => (m.uid === out.uid ? joined : m)) },
-                  message: `${nameOf(rec)} joined your Gym; ${nameOf(out)} left.`,
-                }
+                // Team full: the recruit waits in the box and can be swapped in before any battle.
+                return { run: { ...run, box: [...(run.box ?? []), joined] }, message: `${nameOf(rec)} joined your Gym and went to the box.` }
               }
               case 'training': {
                 if (!target) return 'Choose a Pokémon to train.'
@@ -573,7 +575,7 @@ export const useRunStore = create<RunStore>()(
 
         finishEvent: () => set(({ run }) => (run ? { run: { ...run, phase: 'gym', event: null } } : {})),
 
-        startBattle: () => set(({ run }) => (run ? { run: { ...run, phase: 'battle' } } : {})),
+        startBattle: () => set(({ run }) => (run ? { run: { ...run, challenger: capToTeam(run.challenger, run.roster), phase: 'battle' } } : {})),
 
         buyUpgrade: (id) =>
           apply(run => {
